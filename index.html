@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>北海道大学（水産学部）単位カウントサイト</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 20px 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .department-select {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.1em;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .department-select select {
+            padding: 8px 12px;
+            font-size: 1em;
+            border-radius: 4px;
+            border: 1px solid #3498db;
+            background-color: #e8f4f8;
+            color: #2980b9;
+            font-weight: bold;
+        }
+        .department-select button {
+            padding: 8px 16px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        .department-select button:hover {
+            background-color: #2980b9;
+        }
+        #main-content {
+            display: none;
+        }
+        .total-summary {
+            text-align: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #e8f4f8;
+            border-radius: 5px;
+            color: #2980b9;
+        }
+        .total-summary span.sub-total {
+            font-size: 0.65em;
+            color: #555;
+            font-weight: normal;
+            display: block;
+            margin-top: 5px;
+        }
+        .section {
+            margin-bottom: 40px;
+        }
+        .section h2 {
+            background-color: #34495e;
+            color: #fff;
+            padding: 10px 15px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .req-container {
+            background-color: #fdfdfd;
+            border: 1px solid #eee;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+        .req-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 0.95em;
+        }
+        .req-item.unfulfilled {
+            background-color: #fce4e4;
+            color: #c0392b;
+            border-left: 5px solid #e74c3c;
+        }
+        .req-item.warning {
+            background-color: #fcf3cf;
+            color: #d35400;
+            border-left: 5px solid #f39c12;
+        }
+        .req-item.fulfilled {
+            background-color: #e8f8f5;
+            color: #27ae60;
+            border-left: 5px solid #2ecc71;
+        }
+        .req-item.info {
+            background-color: #e8f4f8;
+            color: #2980b9;
+            border-left: 5px solid #3498db;
+        }
+        .req-msg {
+            font-size: 0.9em;
+            font-weight: normal;
+            margin-left: 10px;
+            color: inherit;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .input-group select, .input-group input[type="text"], .input-group input[type="number"] {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1em;
+            box-sizing: border-box;
+        }
+        #gen-name-wrapper, #spec-name-wrapper {
+            flex-grow: 1;
+            min-width: 300px;
+            display: flex;
+            gap: 5px;
+        }
+        #gen-name-wrapper select, #gen-name-wrapper input[type="text"],
+        #spec-name-wrapper select, #spec-name-wrapper input[type="text"] {
+            width: 100%;
+            flex: 1;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        button:hover:not(:disabled) {
+            background-color: #2ecc71;
+        }
+        button:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        .btn-delete {
+            background-color: #e74c3c;
+            padding: 5px 10px;
+            font-size: 0.9em;
+        }
+        .btn-delete:hover {
+            background-color: #c0392b;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>北海道大学（水産学部）単位カウントサイト</h1>
+
+    <!-- 学科選択 -->
+    <div class="department-select">
+        <label for="department">所属学科を選択: </label>
+        <select id="department">
+            <option value="海洋生物科学科">海洋生物科学科</option>
+            <option value="海洋資源科学科">海洋資源科学科</option>
+            <option value="増殖生命科学科">増殖生命科学科</option>
+            <option value="資源機能化学科">資源機能化学科</option>
+        </select>
+        <button onclick="selectDepartment()">選択</button>
+    </div>
+
+    <!-- コンテンツ全体 -->
+    <div id="main-content">
+        <div class="total-summary">
+            総合計単位数: <span id="grand-total">0</span> 単位
+            <span class="sub-total">
+                （全学教育科目: <span id="general-total-summary">0</span> 単位 ／ 専門科目: <span id="specialized-total-summary">0</span> 単位）
+            </span>
+        </div>
+
+        <!-- 全学教育科目セクション -->
+        <div class="section" id="general-section">
+            <h2>
+                <span>全学教育科目</span>
+                <span>小計: <span id="general-total">0</span> 単位</span>
+            </h2>
+            
+            <div class="req-container" id="general-reqs"></div>
+            
+            <div class="input-group">
+                <select id="gen-category" onchange="updateCourseInput('general')">
+                    <option value="導入科目">導入科目</option>
+                    <option value="一般教育演習・総合科目">一般教育演習・総合科目</option>
+                    <option value="主題別科目">主題別科目</option>
+                    <option value="外国語科目">外国語科目</option>
+                    <option value="外国語演習">外国語演習</option>
+                    <option value="共通科目">共通科目</option>
+                    <option value="基礎科目">基礎科目</option>
+                </select>
+                <div id="gen-name-wrapper"></div>
+                <input type="number" id="gen-credits" min="1" max="8" placeholder="単位数" style="width: 80px;" oninput="validateForm('general')">
+                <button id="btn-add-gen" onclick="addCourse('general')" disabled>追加</button>
+            </div>
+
+            <table id="general-table">
+                <thead>
+                    <tr>
+                        <th>授業科目名</th>
+                        <th style="width: 30%;">区分</th>
+                        <th style="width: 15%;">単位数</th>
+                        <th style="width: 10%;">操作</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <!-- 専門科目セクション -->
+        <div class="section" id="specialized-section">
+            <h2>
+                <span>専門科目</span>
+                <span>専門科目合計: <span id="specialized-total">0</span> 単位</span>
+            </h2>
+            
+            <div class="req-container" id="specialized-reqs"></div>
+            
+            <div class="input-group">
+                <select id="spec-category" onchange="updateCourseInput('specialized')">
+                    <option value="必修科目">必修科目</option>
+                    <option value="学部共通科目">学部共通科目</option>
+                    <option value="学科基盤型科目">学科基盤型科目</option>
+                    <option value="学科深化型科目">学科深化型科目</option>
+                    <option value="実習科目">実習科目</option>
+                    <option value="その他選択科目">その他選択科目</option>
+                </select>
+                <div id="spec-name-wrapper"></div>
+                <input type="number" id="spec-credits" min="1" max="8" placeholder="単位数" style="width: 80px;" oninput="validateForm('specialized')">
+                <button id="btn-add-spec" onclick="addCourse('specialized')" disabled>追加</button>
+            </div>
+
+            <table id="specialized-table">
+                <thead>
+                    <tr>
+                        <th>授業科目名</th>
+                        <th style="width: 30%;">区分</th>
+                        <th style="width: 15%;">単位数</th>
+                        <th style="width: 10%;">操作</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let appState = {
+        department: '海洋生物科学科',
+        general: [],
+        specialized: []
+    };
+
+    const generalCourseList = {
+        '導入科目': ['導入科目(北大での学び)'],
+        '一般教育演習・総合科目': ['一般教育演習(フレッシュマンセミナー)', '論文指導', '環境と人間', '健康と社会', '人間と文化', '特別講義'],
+        '主題別科目': ['思索と言語', '歴史の視座', '芸術と文学', '社会の認識', '科学・技術の世界'],
+        '外国語科目': ['英語Ⅰ', '英語Ⅱ', 'ドイツ語Ⅰ', 'ドイツ語Ⅱ', 'フランス語Ⅰ', 'フランス語Ⅱ', 'ロシア語Ⅰ', 'ロシア語Ⅱ', 'スペイン語Ⅰ', 'スペイン語Ⅱ', '中国語Ⅰ', '中国語Ⅱ', '韓国語Ⅰ', '韓国語Ⅱ'],
+        '外国語演習': ['英語技能別演習', '英語演習', 'ドイツ語演習', 'フランス語演習', 'ロシア語演習', 'スペイン語演習', '中国語演習', '韓国語演習', '外国語特別演習'],
+        '共通科目': ['体育学A', '体育学B', '情報学Ⅰ', '情報学Ⅱ', '統計学', 'インターンシップA', 'インターンシップB'],
+        '基礎科目': ['人文・社会科学の基礎', '入門線形代数学', '入門微分積分学', '線形代数学Ⅰ', '線形代数学Ⅱ', '微分積分学Ⅰ', '微分積分学Ⅱ', '数学概論', '物理学Ⅰ', '物理学Ⅱ', '化学Ⅰ', '化学Ⅱ', '生物学Ⅰ', '生物学Ⅱ', '地球惑星科学Ⅰ', '地球惑星科学Ⅱ', '心理学実験', '自然科学実験', '日本語Ⅰ', '日本語Ⅱ', '日本語演習']
+    };
+
+    const commonFacultyCourses = ['海洋学入門', '水圏生物学', '実験統計学', '基礎水産資源学', '水産資源各論', '水産物理学入門', '基礎乗船実習', '水産増殖学', '水産生物化学', '水産物利用学', '水産経営・経済学'];
+
+    const specializedCourseList = {
+        '海洋生物科学科': {
+            '必修科目': ['海洋生物科学実験Ⅰ', '海洋生物科学実験Ⅱ', '海洋生物科学実験Ⅲ', '海洋生物科学実験Ⅳ', '水産科学英語Ⅰ', '水産科学英語Ⅱ', '海洋生物科学論文講読', '卒業研究'],
+            '学部共通科目': commonFacultyCourses,
+            '学科基盤型科目': ['基礎生態学', '海洋生物科学Ⅰ', '海洋生物科学Ⅱ', '化学海洋学', '分析化学', '海洋保全学', '海洋計測学', '物理海洋学・気象学'],
+            '学科深化型科目': ['魚類学', '魚類生産生態学', '北方生物圏生態科学', 'プランクトン学', 'ベントス学', '水産資源学', '海洋生態学', '海洋基礎生産学', '海洋生物地球化学'],
+            '実習科目': ['野外巡検', '水圏生物科学実習', '洋上実習Ⅰ', '乗船実習', '数理生物学演習'],
+            'その他選択科目': ['海藻学', '潜水調査実習', '水族館学', '海洋生物科学科沿岸実習', '洋上実習Ⅱ', '海洋環境物理学', '水産海洋工学', '酵素機能化学', '栄養化学', '食品化学', '機器分析化学', '微生物利用学', '化学工学', '特別講義Ⅰ', '特別講義Ⅱ', '特別実習Ⅰ', '特別実習Ⅱ', '他学科の学科基盤型・学科深化型科目', '他学部科目']
+        },
+        '海洋資源科学科': {
+            '必修科目': ['海洋資源科学実験Ⅰ', '海洋資源科学実験Ⅱ', '海洋資源科学実験Ⅲ', '情報解析演習', '水産科学英語Ⅰ', '水産科学英語Ⅱ', '海洋資源科学論文講読', '卒業研究'],
+            '学部共通科目': commonFacultyCourses,
+            '学科基盤型科目': ['応用物理学', '海洋計測学', '物理海洋学・気象学', '海洋保全学', '海洋生物科学Ⅰ', '海洋生物科学Ⅱ', '基礎生態学', '化学海洋学'],
+            '学科深化型科目': ['海洋音響学', '行動計測工学', '水産制度論', '衛星海洋学', '漁具工学', '水産海洋工学', '水産情報・工学', '海洋共生学', '海洋環境物理学', '海洋環境学', '北方生物圏生態科学'],
+            '実習科目': ['海洋資源科学洋上実習Ⅰ', '海洋資源科学洋上実習Ⅱ', '沿岸実習Ⅰ', '沿岸実習Ⅱ'],
+            'その他選択科目': ['海藻学', '社会科学演習', '水族館学', '洋上実習Ⅰ', '洋上実習Ⅱ', '潜水調査実習', '酵素機能化学', '栄養化学', '食品化学', '機器分析化学', '微生物利用学', '化学工学', '特別講義Ⅰ', '特別講義Ⅱ', '特別実習Ⅰ', '特別実習Ⅱ', '他学科の学科基盤型・学科深化型科目', '他学部科目']
+        },
+        '増殖生命科学科': {
+            '必修科目': ['水産増養殖実習', '基礎生命科学実験', '水圏生物学実験', '水圏生化学実験', '微生物学実験', '水産科学英語Ⅰ', '水産科学英語Ⅱ', '増殖生命科学演習', '卒業研究'],
+            '学部共通科目': commonFacultyCourses,
+            '学科基盤型科目': ['微生物学', '生化学Ⅰ', '有機化学', '細胞生物学', '発生・組織学', '比較生理学', '分析化学', '物理化学', '生化学Ⅱ'],
+            '学科深化型科目': ['海洋植物学', '水族発生生物学', '魚病学', '海洋微生物学', '海洋分子生物学', '水族遺伝育種学', '水族生理学', '水族生殖生物学', '水族生化学', '北方生物圏機能生物学'],
+            '実習科目': [], 
+            'その他選択科目': ['海藻学', '水族館学', '洋上実習Ⅰ', '洋上実習Ⅱ', '潜水調査実習', '海洋環境物理学', '水産海洋工学', '酵素機能化学', '栄養化学', '食品化学', '機器分析化学', '微生物利用学', '化学工学', '特別講義Ⅰ', '特別講義Ⅱ', '特別実習Ⅰ', '特別実習Ⅱ', '他学科の学科基盤型・学科深化型科目', '他学部科目']
+        },
+        '資源機能化学科': {
+            '必修科目': ['分析化学実験', '微生物学実験', '食品衛生学実験', '生物化学実験', '有機化学実験', '食品栄養学実験', '生産プロセス工学実習', '水産科学英語Ⅰ', '水産科学英語Ⅱ', '資源機能化学演習', '卒業研究'],
+            '学部共通科目': commonFacultyCourses,
+            '学科基盤型科目': ['微生物学', '生化学Ⅰ', '有機化学', '細胞生物学', '発生・組織学', '比較生理学', '分析化学', '物理化学', '生化学Ⅱ'],
+            '学科深化型科目': ['食品化学', '栄養化学', '食品保蔵学', '酵素機能化学', '微生物利用学', '化学工学', '食品衛生学', '食品工学', '天然物化学', '分子栄養学', '機器分析化学'],
+            '実習科目': [],
+            'その他選択科目': ['洋上実習Ⅰ', '水族館学', '潜水調査実習', '海洋環境物理学', '水産海洋工学', '海藻学', '特別講義Ⅰ', '特別講義Ⅱ', '特別実習Ⅰ', '特別実習Ⅱ', '他学科の学科基盤型・学科深化型科目', '他学部科目']
+        }
+    };
+
+    const courseCreditMap = {
+        "導入科目(北大での学び)": 1,
+        "英語Ⅰ": 1, "英語Ⅱ": 1,
+        "ドイツ語Ⅰ": 2, "ドイツ語Ⅱ": 2,
+        "フランス語Ⅰ": 2, "フランス語Ⅱ": 2,
+        "ロシア語Ⅰ": 2, "ロシア語Ⅱ": 2,
+        "スペイン語Ⅰ": 2, "スペイン語Ⅱ": 2,
+        "中国語Ⅰ": 2, "中国語Ⅱ": 2,
+        "韓国語Ⅰ": 2, "韓国語Ⅱ": 2,
+        "英語技能別演習": 2,
+        "情報学Ⅰ": 2, "統計学": 2,
+        "入門線形代数学": 2, "入門微分積分学": 2,
+        "線形代数学Ⅰ": 2, "線形代数学Ⅱ": 2, "微分積分学Ⅰ": 2, "微分積分学Ⅱ": 2,
+        "物理学Ⅰ": 2, "物理学Ⅱ": 2, "化学Ⅰ": 2, "化学Ⅱ": 2,
+        "生物学Ⅰ": 2, "生物学Ⅱ": 2, "地球惑星科学Ⅰ": 2, "地球惑星科学Ⅱ": 2,
+        "心理学実験": 2, "自然科学実験": 2, "日本語Ⅰ": 2, "日本語Ⅱ": 2,
+        
+        "海洋生物科学実験Ⅰ": 2, "海洋生物科学実験Ⅱ": 2, "海洋生物科学実験Ⅲ": 1, "海洋生物科学実験Ⅳ": 1,
+        "水産科学英語Ⅰ": 1, "水産科学英語Ⅱ": 1, "海洋生物科学論文講読": 2, "卒業研究": 8,
+        
+        "海洋学入門": 2, "水圏生物学": 2, "実験統計学": 2, "基礎水産資源学": 1, "水産資源各論": 2,
+        "水産物理学入門": 2, "基礎乗船実習": 1, "水産増殖学": 1, "水産生物化学": 2, "水産物利用学": 1, "水産経営・経済学": 2,
+        
+        "基礎生態学": 2, "海洋生物科学Ⅰ": 2, "海洋生物科学Ⅱ": 2, "化学海洋学": 2, "分析化学": 2, "海洋保全学": 2, "海洋計測学": 2, "物理海洋学・気象学": 2,
+        "魚類学": 2, "魚類生産生態学": 2, "北方生物圏生態科学": 2, "プランクトン学": 2, "ベントス学": 2, "水産資源学": 2, "海洋生態学": 2, "海洋基礎生産学": 2, "海洋生物地球化学": 2,
+        "野外巡検": 1, "水圏生物科学実習": 1, "洋上実習Ⅰ": 2, "乗船実習": 1, "数理生物学演習": 1,
+        "海藻学": 2, "潜水調査実習": 1, "水族館学": 2, "海洋生物科学科沿岸実習": 1, "洋上実習Ⅱ": 6, "海洋環境物理学": 2, "水産海洋工学": 2, "酵素機能化学": 2, "栄養化学": 2, "食品化学": 2, "機器分析化学": 2, "微生物利用学": 2, "化学工学": 2,
+        
+        "海洋資源科学実験Ⅰ": 1, "海洋資源科学実験Ⅱ": 1, "海洋資源科学実験Ⅲ": 2, "情報解析演習": 1, "海洋資源科学論文講読": 2,
+        "応用物理学": 2, "海洋音響学": 2, "行動計測工学": 2, "水産制度論": 2, "衛星海洋学": 2, "漁具工学": 2, "水産情報・工学": 2, "海洋共生学": 2, "海洋環境学": 2,
+        "海洋資源科学洋上実習Ⅰ": 1, "海洋資源科学洋上実習Ⅱ": 1, "沿岸実習Ⅰ": 1, "沿岸実習Ⅱ": 1, "社会科学演習": 1,
+        
+        "水産増養殖実習": 1, "基礎生命科学実験": 2, "水圏生物学実験": 3, "水圏生化学実験": 2, "微生物学実験": 2, "増殖生命科学演習": 3,
+        "微生物学": 2, "生化学Ⅰ": 2, "有機化学": 2, "細胞生物学": 2, "発生・組織学": 2, "比較生理学": 2, "物理化学": 2, "生化学Ⅱ": 2,
+        "海洋植物学": 2, "水族発生生物学": 2, "魚病学": 2, "海洋微生物学": 2, "海洋分子生物学": 2, "水族遺伝育種学": 2, "水族生理学": 2, "水族生殖生物学": 2, "水族生化学": 2, "北方生物圏機能生物学": 2,
+        
+        "分析化学実験": 1, "食品衛生学実験": 1, "生物化学実験": 1, "有機化学実験": 1, "食品栄養学実験": 1, "生産プロセス工学実習": 1, "資源機能化学演習": 2,
+        "食品保蔵学": 2, "食品衛生学": 2, "食品工学": 2, "天然物化学": 2, "分子栄養学": 2
+    };
+
+    const categoryOrder = {
+        general: ['導入科目', '一般教育演習・総合科目', '主題別科目', '外国語科目', '外国語演習', '共通科目', '基礎科目'],
+        specialized: ['必修科目', '学部共通科目', '学科基盤型科目', '学科深化型科目', '実習科目', 'その他選択科目']
+    };
+
+    const generalRequirements = [
+        { category: '導入科目', credits: 1 },
+        { category: '一般教育演習・総合科目', credits: 4 },
+        { category: '主題別科目', credits: 6, minUniqueCount: 3, warnMsg: '【警告】3科目以上修得する必要があります' },
+        { 
+            category: '外国語科目', 
+            credits: 6, 
+            checkFn: (courses) => courses.some(c => c.baseName === '英語Ⅰ') && courses.some(c => c.baseName === '英語Ⅱ'), 
+            warnMsg: '【警告】英語Ⅰおよび英語Ⅱを修得する必要があります' 
+        },
+        { 
+            category: '外国語演習', 
+            credits: 4, 
+            checkFn: (courses) => courses.some(c => c.baseName === '英語技能別演習'), 
+            warnMsg: '【警告】英語技能別演習を含める必要があります' 
+        },
+        { 
+            category: '共通科目', 
+            credits: 4, 
+            checkFn: (courses) => courses.some(c => c.baseName.match(/情報学[IⅠ1１]/i)), 
+            warnMsg: '【警告】情報学Ⅰを含める必要があります' 
+        },
+        { 
+            category: '基礎科目', 
+            credits: 18, 
+            checkFn: (courses) => {
+                const targets = ['線形代数学Ⅰ','線形代数学Ⅱ','微分積分学Ⅰ','微分積分学Ⅱ','物理学Ⅰ','物理学Ⅱ','化学Ⅰ','化学Ⅱ','生物学Ⅰ','生物学Ⅱ','地球惑星科学Ⅰ','地球惑星科学Ⅱ'];
+                const scienceSum = courses.filter(c => targets.includes(c.baseName)).reduce((a, b) => a + b.credits, 0);
+                const hasJikken = courses.some(c => c.baseName === '自然科学実験');
+                return scienceSum >= 16 && hasJikken;
+            }, 
+            warnMsg: '【警告】自然科学実験を修得し、かつ指定の理系基礎科目から16単位以上修得する必要があります' 
+        }
+    ];
+
+    const specializedRequirements = {
+        '海洋生物科学科': [
+            { category: '必修科目', credits: 18 },
+            { category: '学部共通科目', credits: 11 },
+            { category: '学科基盤型科目', credits: 10 },
+            { category: '学科深化型科目', credits: 12 },
+            { category: '実習科目', credits: 2, minCount: 2, warnMsg: '【警告】2科目以上修得する必要があります' },
+            { category: '「選択科目」合計単位数', isElectiveTotal: true }
+        ],
+        '海洋資源科学科': [
+            { category: '必修科目', credits: 17 },
+            { category: '学部共通科目', credits: 11 },
+            { category: '学科基盤型科目', credits: 10 },
+            { category: '学科深化型科目', credits: 18 },
+            { category: '「選択科目」合計単位数', isElectiveTotal: true }
+        ],
+        '増殖生命科学科': [
+            { category: '必修科目', credits: 23 },
+            { category: '学部共通科目', credits: 11 },
+            { category: '学科基盤型科目', credits: 12 },
+            { category: '学科深化型科目', credits: 16 },
+            { category: '「選択科目」合計単位数', isElectiveTotal: true }
+        ],
+        '資源機能化学科': [
+            { category: '必修科目', credits: 19 },
+            { category: '学部共通科目', credits: 11 },
+            { category: '学科基盤型科目', credits: 12 },
+            { category: '学科深化型科目', credits: 18 },
+            { category: '「選択科目」合計単位数', isElectiveTotal: true }
+        ]
+    };
+
+    function loadData() {
+        const data = localStorage.getItem('hokudai_credits_data');
+        if (data) {
+            try {
+                appState = JSON.parse(data);
+                document.getElementById('department').value = appState.department;
+                if (appState.general.length > 0 || appState.specialized.length > 0) {
+                    document.getElementById('main-content').style.display = 'block';
+                }
+            } catch (e) {
+                console.error('Data load failed', e);
+            }
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem('hokudai_credits_data', JSON.stringify(appState));
+    }
+
+    window.onload = function() {
+        loadData();
+        updateCourseInput('general');
+        updateCourseInput('specialized');
+        renderApp();
+    };
+
+    function selectDepartment() {
+        const newDept = document.getElementById('department').value;
+        const mainContent = document.getElementById('main-content');
+        
+        // すでに表示されており、かつ学科が変更された場合
+        if (mainContent.style.display === 'block' && appState.department !== newDept) {
+            const confirmChange = confirm("学科を変更すると、登録済みの専門科目の授業が全て消去されます。よろしいですか？");
+            if (!confirmChange) {
+                // 選択を元に戻す
+                document.getElementById('department').value = appState.department;
+                return;
+            }
+            // 専門科目を全て消去
+            appState.specialized = [];
+        }
+
+        appState.department = newDept;
+        mainContent.style.display = 'block';
+        saveData();
+        updateCourseInput('specialized');
+        renderApp();
+    }
+
+    function needsFreeText(type, category, course) {
+        if (['一般教育演習・総合科目', '主題別科目', '外国語演習'].includes(category)) return true;
+        if (category === '共通科目' && ['体育学A', '体育学B', '情報学Ⅱ'].includes(course)) return true;
+        if (category === 'その他選択科目' && ['特別講義Ⅰ', '特別講義Ⅱ', '特別実習Ⅰ', '特別実習Ⅱ', '他学科の学科基盤型・学科深化型科目', '他学部科目'].includes(course)) return true;
+        return false;
+    }
+
+    function handleCourseSelection(type) {
+        const inputId = type === 'general' ? 'gen-name-select' : 'spec-name-select';
+        const creditsId = type === 'general' ? 'gen-credits' : 'spec-credits';
+        const selectElem = document.getElementById(inputId);
+        const creditsElem = document.getElementById(creditsId);
+        
+        if (selectElem && selectElem.value) {
+            const course = selectElem.value;
+            const category = document.getElementById(type === 'general' ? 'gen-category' : 'spec-category').value;
+            
+            let textInput = document.getElementById((type === 'general' ? 'gen-name' : 'spec-name') + '-text');
+            if (needsFreeText(type, category, course)) {
+                if (!textInput) {
+                    textInput = document.createElement('input');
+                    textInput.type = 'text';
+                    textInput.id = (type === 'general' ? 'gen-name' : 'spec-name') + '-text';
+                    textInput.placeholder = '具体的な授業名を入力';
+                    textInput.oninput = () => validateForm(type);
+                    document.getElementById(type === 'general' ? 'gen-name-wrapper' : 'spec-name-wrapper').appendChild(textInput);
+                }
+            } else {
+                if (textInput) textInput.remove();
+            }
+
+            if (courseCreditMap[course]) {
+                creditsElem.value = courseCreditMap[course];
+                creditsElem.readOnly = true;
+                creditsElem.style.backgroundColor = "#eee";
+            } else {
+                creditsElem.value = "";
+                creditsElem.readOnly = false;
+                creditsElem.style.backgroundColor = "#fff";
+            }
+        }
+        validateForm(type);
+    }
+
+    function updateCourseInput(type) {
+        const wrapperId = type === 'general' ? 'gen-name-wrapper' : 'spec-name-wrapper';
+        const wrapper = document.getElementById(wrapperId);
+        const categoryId = type === 'general' ? 'gen-category' : 'spec-category';
+        const category = document.getElementById(categoryId).value;
+        const inputId = type === 'general' ? 'gen-name' : 'spec-name';
+
+        let courseList = [];
+        if (type === 'general') {
+            courseList = generalCourseList[category] || [];
+        } else {
+            const department = document.getElementById('department').value;
+            courseList = specializedCourseList[department][category] || [];
+        }
+
+        wrapper.innerHTML = '';
+        const select = document.createElement('select');
+        select.id = inputId + '-select';
+        select.onchange = () => handleCourseSelection(type);
+        
+        select.innerHTML = `<option value="">-- リストから選択 --</option>`;
+        if (courseList.length === 0) {
+            select.innerHTML = `<option value="">該当科目なし</option>`;
+        } else {
+            courseList.forEach(course => {
+                select.innerHTML += `<option value="${course}">${course}</option>`;
+            });
+        }
+        wrapper.appendChild(select);
+        
+        handleCourseSelection(type);
+    }
+
+    function validateForm(type) {
+        const inputId = type === 'general' ? 'gen-name-select' : 'spec-name-select';
+        const creditsId = type === 'general' ? 'gen-credits' : 'spec-credits';
+        const btnId = type === 'general' ? 'btn-add-gen' : 'btn-add-spec';
+        
+        const selectElem = document.getElementById(inputId);
+        const creditsElem = document.getElementById(creditsId);
+        const btnElem = document.getElementById(btnId);
+        
+        if (selectElem && selectElem.value && creditsElem.value && parseInt(creditsElem.value) > 0) {
+            btnElem.disabled = false;
+        } else {
+            btnElem.disabled = true;
+        }
+    }
+
+    function addCourse(type) {
+        const categoryId = type === 'general' ? 'gen-category' : 'spec-category';
+        const creditsId = type === 'general' ? 'gen-credits' : 'spec-credits';
+        const inputId = type === 'general' ? 'gen-name' : 'spec-name';
+
+        const category = document.getElementById(categoryId).value;
+        const credits = parseInt(document.getElementById(creditsId).value, 10);
+        
+        const textInput = document.getElementById(inputId + '-text');
+        const selectInput = document.getElementById(inputId + '-select');
+        
+        let name = "";
+        let baseName = "";
+        
+        if (selectInput && textInput) {
+            let selVal = selectInput.value;
+            let txtVal = textInput.value.trim();
+            if (selVal && txtVal) {
+                name = `${selVal}（${txtVal}）`;
+                baseName = selVal;
+            } else if (selVal) {
+                name = selVal;
+                baseName = selVal;
+            } else if (txtVal) {
+                name = txtVal;
+                baseName = txtVal;
+            }
+        } else if (selectInput) {
+            name = selectInput.value;
+            baseName = selectInput.value;
+        }
+
+        if (!name || isNaN(credits)) return;
+
+        const course = {
+            id: Date.now().toString() + Math.floor(Math.random() * 1000),
+            name: name,
+            baseName: baseName, 
+            category: category,
+            credits: credits
+        };
+
+        appState[type].push(course);
+        
+        if (textInput) textInput.value = "";
+        if (selectInput) selectInput.selectedIndex = 0;
+        
+        saveData();
+        handleCourseSelection(type);
+        renderApp();
+    }
+
+    function deleteCourse(type, id) {
+        appState[type] = appState[type].filter(c => c.id !== id);
+        saveData();
+        renderApp();
+    }
+
+    function renderApp() {
+        const genTbody = document.querySelector('#general-table tbody');
+        genTbody.innerHTML = '';
+        appState.general.sort((a, b) => categoryOrder.general.indexOf(a.category) - categoryOrder.general.indexOf(b.category));
+        appState.general.forEach(c => {
+            genTbody.innerHTML += `
+                <tr>
+                    <td>${c.name}</td>
+                    <td>${c.category}</td>
+                    <td>${c.credits}</td>
+                    <td><button class="btn-delete" onclick="deleteCourse('general', '${c.id}')">削除</button></td>
+                </tr>`;
+        });
+
+        const specTbody = document.querySelector('#specialized-table tbody');
+        specTbody.innerHTML = '';
+        appState.specialized.sort((a, b) => categoryOrder.specialized.indexOf(a.category) - categoryOrder.specialized.indexOf(b.category));
+        appState.specialized.forEach(c => {
+            specTbody.innerHTML += `
+                <tr>
+                    <td>${c.name}</td>
+                    <td>${c.category}</td>
+                    <td>${c.credits}</td>
+                    <td><button class="btn-delete" onclick="deleteCourse('specialized', '${c.id}')">削除</button></td>
+                </tr>`;
+        });
+
+        const getStats = (courses) => {
+            const stats = {};
+            let totalCredits = 0;
+            
+            // 単位数から除外する科目リスト（インターンシップ等）
+            const excludedCourses = ['入門線形代数学', '入門微分積分学', 'インターンシップA', 'インターンシップB'];
+            
+            courses.forEach(c => {
+                if (!stats[c.category]) stats[c.category] = { credits: 0, count: 0, uniqueBases: new Set(), courses: [] };
+                
+                if (!excludedCourses.includes(c.baseName)) {
+                    stats[c.category].credits += c.credits;
+                    totalCredits += c.credits;
+                }
+                
+                stats[c.category].count += 1;
+                stats[c.category].uniqueBases.add(c.baseName);
+                stats[c.category].courses.push(c);
+            });
+            return { stats, totalCredits };
+        };
+
+        const genData = getStats(appState.general);
+        const specData = getStats(appState.specialized);
+
+        document.getElementById('general-total').textContent = genData.totalCredits;
+        document.getElementById('general-total-summary').textContent = genData.totalCredits;
+        
+        document.getElementById('specialized-total').textContent = specData.totalCredits;
+        document.getElementById('specialized-total-summary').textContent = specData.totalCredits;
+        
+        document.getElementById('grand-total').textContent = genData.totalCredits + specData.totalCredits;
+
+        const renderReqs = (reqs, data, containerId) => {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            reqs.forEach(req => {
+                let statusClass = 'unfulfilled';
+                let msg = '';
+                
+                if (req.isElectiveTotal) {
+                    const electiveCats = ['学部共通科目', '学科基盤型科目', '学科深化型科目', '実習科目', 'その他選択科目'];
+                    let sum = 0;
+                    electiveCats.forEach(cat => {
+                        if (data.stats[cat]) sum += data.stats[cat].credits;
+                    });
+                    
+                    statusClass = 'info';
+                    msg = `現在: ${sum} 単位 ※(学部共通/学科基盤/学科深化/実習/その他選択の合計)`;
+                } else {
+                    let currentCredits = 0;
+                    let currentCount = 0;
+                    let uniqueCount = 0;
+                    let currentCourses = [];
+                    
+                    if (data.stats[req.category]) {
+                        currentCredits = data.stats[req.category].credits;
+                        currentCount = data.stats[req.category].count;
+                        uniqueCount = data.stats[req.category].uniqueBases.size;
+                        currentCourses = data.stats[req.category].courses;
+                    }
+                    
+                    let warnText = '';
+                    let creditOk = currentCredits >= req.credits;
+                    let condOk = true;
+                    
+                    if (req.minCount && currentCount < req.minCount) {
+                        condOk = false;
+                        warnText = req.warnMsg;
+                    }
+                    if (req.minUniqueCount && uniqueCount < req.minUniqueCount) {
+                        condOk = false;
+                        warnText = req.warnMsg;
+                    }
+                    if (req.checkFn && !req.checkFn(currentCourses)) {
+                        condOk = false;
+                        warnText = req.warnMsg;
+                    }
+
+                    if (creditOk && condOk) {
+                        statusClass = 'fulfilled';
+                        msg = `達成（${currentCredits} / ${req.credits} 単位）`;
+                    } else if (!creditOk && condOk) {
+                        statusClass = 'unfulfilled';
+                        msg = `不足（${currentCredits} / ${req.credits} 単位）`;
+                    } else {
+                        statusClass = 'warning';
+                        msg = `要件未達（${currentCredits} / ${req.credits} 単位） <span class="req-msg">${warnText}</span>`;
+                    }
+                }
+                
+                container.innerHTML += `
+                    <div class="req-item ${statusClass}">
+                        <span>${req.category}</span>
+                        <span>${msg}</span>
+                    </div>`;
+            });
+        };
+
+        renderReqs(generalRequirements, genData, 'general-reqs');
+        renderReqs(specializedRequirements[appState.department], specData, 'specialized-reqs');
+    }
+</script>
+</body>
+</html>
